@@ -1136,21 +1136,48 @@ app.post('/api/settings/reset-demo', requireRole(['admin']), (_req, res) => {
   res.json({ ok: true });
 });
 
-// Production static files (when running `npm run build && npm run start`)
+// ==================== FRONTEND SERVING (UNIFIED SINGLE-PORT FOR AI STUDIO & CLOUD RUN) ====================
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
-if (fs.existsSync(DIST_DIR)) {
-  app.use(express.static(DIST_DIR));
-  app.get('/{*splat}', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
-    res.sendFile(path.join(DIST_DIR, 'index.html'));
+const DIST_INDEX = path.join(DIST_DIR, 'index.html');
+const FORCE_VITE = process.argv.includes('--vite') || process.env.USE_VITE_MIDDLEWARE === '1';
+
+async function startServer() {
+  if (!FORCE_VITE && fs.existsSync(DIST_INDEX)) {
+    app.use(express.static(DIST_DIR));
+    app.get('/{*splat}', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+      res.sendFile(DIST_INDEX);
+    });
+    console.log('[GiaPha Server] Serving production static build from dist/');
+  } else {
+    // Automatically mount Vite SPA middleware on the exact same port when running in
+    // dev mode or in Google AI Studio Build preview (where dist/ has not been prebuilt)
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : undefined,
+      },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+    console.log('[GiaPha Server] Mounted Vite SPA middleware on same port (AI Studio / Dev mode)');
+  }
+
+  // Global error handler (including Multer upload errors)
+  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    res.status(400).json({ error: err.message || 'Lỗi xử lý yêu cầu.' });
+  });
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(
+      `[GiaPha Server] Running on http://localhost:${PORT} (SQLite: ${path.basename(UPLOADS_DIR)}/giapha.sqlite)`
+    );
   });
 }
 
-// Global error handler (including Multer upload errors)
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  res.status(400).json({ error: err.message || 'Lỗi xử lý yêu cầu.' });
-});
-
-app.listen(PORT, () => {
-  console.log(`[GiaPha Server] Running on http://localhost:${PORT} (SQLite: ${path.basename(UPLOADS_DIR)}/giapha.sqlite)`);
+startServer().catch((err) => {
+  console.error('[GiaPha Server] Failed to start:', err);
+  process.exit(1);
 });
