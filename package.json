@@ -1,0 +1,44 @@
+{
+  "name": "gia-pha-dong-toc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ứng dụng Gia Phả Dòng Tộc Online — Phả đồ tương tác, Lịch giỗ âm lịch, Tra cứu xưng hô 2 chiều, Tránh phạm húy, Phân quyền & Duyệt FIFO Real-time",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n SERVER,CLIENT -c yellow,cyan \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:client": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test:domain": "tsx shared/verify-domain.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "html-to-image": "^1.11.13",
+    "lucide-react": "^0.511.0",
+    "multer": "^2.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "concurrently": "^9.1.2",
+    "tailwindcss": "^4.1.4",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}
